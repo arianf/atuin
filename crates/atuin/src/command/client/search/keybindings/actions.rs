@@ -24,6 +24,9 @@ pub enum Action {
     ClearToStart,
     ClearToEnd,
 
+    // Completion from selected result
+    AcceptNextWord,
+
     // List navigation
     SelectNext,
     SelectPrevious,
@@ -106,6 +109,7 @@ impl Action {
             "clear-line" => Ok(Action::ClearLine),
             "clear-to-start" => Ok(Action::ClearToStart),
             "clear-to-end" => Ok(Action::ClearToEnd),
+            "accept-next-word" => Ok(Action::AcceptNextWord),
 
             "select-next" => Ok(Action::SelectNext),
             "select-previous" => Ok(Action::SelectPrevious),
@@ -168,6 +172,7 @@ impl Action {
             Action::ClearLine => "clear-line".to_string(),
             Action::ClearToStart => "clear-to-start".to_string(),
             Action::ClearToEnd => "clear-to-end".to_string(),
+            Action::AcceptNextWord => "accept-next-word".to_string(),
 
             Action::SelectNext => "select-next".to_string(),
             Action::SelectPrevious => "select-previous".to_string(),

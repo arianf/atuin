@@ -199,7 +199,7 @@ pub fn default_emacs_keymap(settings: &Settings) -> Keymap {
     km.bind(key("alt-b"), Action::CursorWordLeft);
     km.bind(key("ctrl-b"), Action::CursorLeft);
     km.bind(key("ctrl-right"), Action::CursorWordRight);
-    km.bind(key("alt-f"), Action::CursorWordRight);
+    km.bind(key("alt-f"), Action::AcceptNextWord);
     km.bind(key("ctrl-f"), Action::CursorRight);
     km.bind(key("home"), Action::CursorStart);
     // ctrl-a → CursorStart only if prefix char is NOT 'a'
@@ -209,6 +209,9 @@ pub fn default_emacs_keymap(settings: &Settings) -> Keymap {
     }
     km.bind(key("ctrl-e"), Action::CursorEnd);
     km.bind(key("end"), Action::CursorEnd);
+
+    // --- Completion from selected result ---
+    km.bind(key("alt-right"), Action::AcceptNextWord);
 
     // --- Editing ---
     km.bind(key("ctrl-backspace"), Action::DeleteWordBefore);
