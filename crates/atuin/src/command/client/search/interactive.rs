@@ -1049,6 +1049,8 @@ impl State {
                 preview_chunk,
                 preview,
                 std::cmp::max(prefix_width, min_prefix_width),
+                theme,
+                settings,
             );
         }
     }
@@ -1063,8 +1065,10 @@ impl State {
         preview_chunk: Rect,
         preview: Paragraph,
         prefix_width: u16,
+        theme: &Theme,
+        settings: &Settings,
     ) {
-        let input = self.build_input(style, prefix_width);
+        let input = self.build_input(style, prefix_width, theme, settings);
         f.render_widget(input, input_chunk);
 
         f.render_widget(preview, preview_chunk);
@@ -1192,7 +1196,7 @@ impl State {
         }
     }
 
-    fn build_input(&self, style: StyleState, prefix_width: u16) -> Paragraph<'_> {
+    fn build_input(&self, style: StyleState, prefix_width: u16, theme: &Theme, settings: &Settings) -> Paragraph<'_> {
         let (pref, mode) = if self.switched_search_mode {
             (" SRCH:", self.search_mode.as_str())
         } else {
@@ -1202,8 +1206,30 @@ impl State {
         let mode_width = usize::from(prefix_width) - pref.len() - 3;
         // sanity check to ensure we don't exceed the layout limits
         debug_assert!(mode_width >= mode.len(), "mode name '{mode}' is too long!");
-        let input = format!("[{pref}{mode:^mode_width$}] {}", self.search.input.as_str(),);
-        let input = Paragraph::new(input);
+        let prefix = format!("[{pref}{mode:^mode_width$}] ");
+        let input_text = self.search.input.as_str();
+
+        let base_style = Style::from_crossterm(theme.as_style(Meaning::Base));
+        let muted_style = Style::default().add_modifier(Modifier::DIM);
+
+        let mut spans = vec![
+            Span::styled(prefix, base_style),
+            Span::styled(input_text.to_string(), base_style),
+        ];
+
+        // Show dim preview of remaining text from selected result (prefix mode only)
+        let cursor_at_end = self.search.input.position() == input_text.len();
+        if settings.show_prefix_inline_preview
+            && cursor_at_end
+            && self.search_mode == SearchMode::Prefix
+            && self.selected_command.starts_with(input_text)
+            && self.selected_command.len() > input_text.len()
+        {
+            let remaining = &self.selected_command[input_text.len()..];
+            spans.push(Span::styled(remaining.to_string(), muted_style));
+        }
+
+        let input = Paragraph::new(Line::from(spans));
         match style.compactness {
             Compactness::Full => {
                 if style.invert {
