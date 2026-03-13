@@ -129,6 +129,7 @@ pub struct State {
     tab_index: usize,
     pending_vim_key: Option<char>,
     original_input_empty: bool,
+    selected_command: String,
 
     pub inspecting_state: InspectingState,
 
@@ -498,6 +499,34 @@ impl State {
             }
             Action::ClearToEnd => {
                 self.search.input.clear_to_end();
+                InputAction::Continue
+            }
+
+            // -- Completion from selected result --
+            Action::AcceptNextWord => {
+                let cursor_at_end =
+                    self.search.input.position() == self.search.input.as_str().len();
+                let current_input = self.search.input.as_str();
+                let selected = &self.selected_command;
+
+                if cursor_at_end
+                    && self.search_mode == SearchMode::Prefix
+                    && selected.starts_with(current_input)
+                    && selected.len() > current_input.len()
+                {
+                    let next_pos = super::cursor::next_word_pos(
+                        selected,
+                        current_input.len(),
+                        &settings.word_chars,
+                        settings.word_jump_mode,
+                    );
+                    let new_input = selected[..next_pos].to_string();
+                    self.search.input.set(new_input);
+                } else {
+                    self.search
+                        .input
+                        .next_word(&settings.word_chars, settings.word_jump_mode);
+                }
                 InputAction::Continue
             }
 
@@ -1786,11 +1815,15 @@ pub async fn history(
         prefix: false,
         pending_vim_key: None,
         original_input_empty: original_query.is_empty(),
+        selected_command: String::new(),
     };
 
     app.initialize_keymap_cursor(settings);
 
     let mut results = app.query_results(&mut db, settings.smart_sort).await?;
+    if !results.is_empty() {
+        app.selected_command = results[app.results_state.selected()].command.clone();
+    }
 
     if inline_height > 0 && !popup_mode {
         terminal.clear()?;
@@ -1926,6 +1959,10 @@ pub async fn history(
             && let Some(pos) = results.iter().position(|entry| entry.id == history_id)
         {
             app.results_state.select(pos);
+        }
+
+        if !results.is_empty() {
+            app.selected_command = results[app.results_state.selected()].command.clone();
         }
 
         let inspecting_id = app.inspecting_state.clone().current;
@@ -2242,6 +2279,7 @@ mod tests {
             tab_index: 0,
             pending_vim_key: None,
             original_input_empty: false,
+            selected_command: String::new(),
             inspecting_state: InspectingState {
                 current: None,
                 next: None,
@@ -2297,6 +2335,7 @@ mod tests {
             tab_index: 0,
             pending_vim_key: None,
             original_input_empty: false,
+            selected_command: String::new(),
             inspecting_state: InspectingState {
                 current: None,
                 next: None,
@@ -2416,6 +2455,7 @@ mod tests {
             tab_index: 0,
             pending_vim_key: None,
             original_input_empty: false,
+            selected_command: String::new(),
             inspecting_state: InspectingState {
                 current: None,
                 next: None,
@@ -2475,6 +2515,7 @@ mod tests {
             tab_index: 0,
             pending_vim_key: None,
             original_input_empty: false,
+            selected_command: String::new(),
             inspecting_state: InspectingState {
                 current: None,
                 next: None,
@@ -2530,6 +2571,7 @@ mod tests {
             tab_index: 0,
             pending_vim_key: None,
             original_input_empty: false,
+            selected_command: String::new(),
             inspecting_state: InspectingState {
                 current: None,
                 next: None,
@@ -2581,6 +2623,7 @@ mod tests {
             tab_index: 0,
             pending_vim_key: None,
             original_input_empty: false,
+            selected_command: String::new(),
             inspecting_state: InspectingState {
                 current: None,
                 next: None,
@@ -2641,6 +2684,7 @@ mod tests {
             tab_index: 0,
             pending_vim_key: None,
             original_input_empty: false,
+            selected_command: String::new(),
             inspecting_state: InspectingState {
                 current: None,
                 next: None,
@@ -2702,6 +2746,7 @@ mod tests {
             tab_index: 0,
             pending_vim_key: None,
             original_input_empty: false,
+            selected_command: String::new(),
             inspecting_state: InspectingState {
                 current: None,
                 next: None,
@@ -3081,6 +3126,7 @@ mod tests {
             tab_index: 0,
             pending_vim_key: None,
             original_input_empty: false,
+            selected_command: String::new(),
             inspecting_state: InspectingState {
                 current: None,
                 next: None,

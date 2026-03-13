@@ -92,6 +92,20 @@ impl WordJumper<'_> {
     }
 }
 
+/// Compute the next word boundary position in an arbitrary string.
+pub fn next_word_pos(
+    source: &str,
+    index: usize,
+    word_chars: &str,
+    word_jump_mode: WordJumpMode,
+) -> usize {
+    let word_jumper = WordJumper {
+        word_chars,
+        word_jump_mode,
+    };
+    word_jumper.get_next_word_pos(source, index)
+}
+
 impl Cursor {
     pub fn as_str(&self) -> &str {
         self.source.as_str()
@@ -274,6 +288,12 @@ impl Cursor {
 
     pub fn position(&self) -> usize {
         self.index
+    }
+
+    /// Replace the source text and move cursor to end.
+    pub fn set(&mut self, source: String) {
+        self.source = source;
+        self.index = self.source.len();
     }
 }
 
