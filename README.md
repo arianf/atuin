@@ -1,3 +1,13 @@
+## Local build (replace Homebrew version)
+
+```bash
+RUSTUP_TOOLCHAIN=stable cargo build --release --bin atuin && sudo cp target/release/atuin $(brew --prefix)/bin/atuin
+```
+
+To revert: `brew reinstall atuin`
+
+---
+
 <p align="center">
  <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://github.com/atuinsh/atuin/assets/53315310/13216a1d-1ac0-4c99-b0eb-d88290fe0efd">

@@ -748,6 +748,7 @@ pub struct Settings {
     pub inline_height_shell_up_key_binding: Option<u16>,
     pub invert: bool,
     pub show_preview: bool,
+    pub show_prefix_inline_preview: bool,
     pub max_preview_height: u16,
     pub show_help: bool,
     pub show_tabs: bool,
