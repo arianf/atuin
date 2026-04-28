@@ -458,6 +458,9 @@ impl State {
 
             // -- Editing --
             Action::DeleteCharBefore => {
+                if self.search.input.position() == 0 {
+                    self.search.input.set(self.selected_command.clone());
+                }
                 self.search.input.back();
                 InputAction::Continue
             }
@@ -466,6 +469,9 @@ impl State {
                 InputAction::Continue
             }
             Action::DeleteWordBefore => {
+                if self.search.input.position() == 0 {
+                    self.search.input.set(self.selected_command.clone());
+                }
                 self.search
                     .input
                     .remove_prev_word(&settings.word_chars, settings.word_jump_mode);
@@ -3181,5 +3187,80 @@ mod tests {
             matches!(result, super::InputAction::ReturnQuery),
             "Tab configured as return-query should return InputAction::ReturnQuery"
         );
+    }
+
+    fn state_with_selected(input: &str, selected_command: &str) -> (State, Settings) {
+        let settings = Settings::utc();
+        let state = State {
+            history_count: 1,
+            update_needed: None,
+            results_state: ListState::default(),
+            switched_search_mode: false,
+            search_mode: SearchMode::Prefix,
+            results_len: 1,
+            accept: false,
+            keymap_mode: KeymapMode::Emacs,
+            prefix: false,
+            current_cursor: None,
+            tab_index: 0,
+            pending_vim_key: None,
+            original_input_empty: input.is_empty(),
+            selected_command: selected_command.to_string(),
+            inspecting_state: InspectingState {
+                current: None,
+                next: None,
+                previous: None,
+            },
+            keymaps: KeymapSet::defaults(&settings),
+            search: SearchState {
+                input: input.to_string().into(),
+                filter_mode: FilterMode::Global,
+                context: Context {
+                    session: String::new(),
+                    cwd: String::new(),
+                    hostname: String::new(),
+                    host_id: String::new(),
+                    git_root: None,
+                },
+                custom_context: None,
+            },
+            engine: engines::engine(SearchMode::Prefix, &settings),
+            now: Box::new(OffsetDateTime::now_utc),
+        };
+        (state, settings)
+    }
+
+    #[test]
+    fn test_backspace_at_position_zero_prefills_selected() {
+        use crate::command::client::search::keybindings::Action;
+        let (mut state, settings) = state_with_selected("", "git status");
+
+        state.execute_action(&Action::DeleteCharBefore, &settings);
+        assert_eq!(state.search.input.as_str(), "git statu");
+
+        state.execute_action(&Action::DeleteCharBefore, &settings);
+        assert_eq!(state.search.input.as_str(), "git stat");
+    }
+
+    #[test]
+    fn test_word_delete_at_position_zero_prefills_selected() {
+        use crate::command::client::search::keybindings::Action;
+        let (mut state, settings) = state_with_selected("", "git status");
+
+        state.execute_action(&Action::DeleteWordBefore, &settings);
+        assert_eq!(state.search.input.as_str(), "git ");
+
+        state.execute_action(&Action::DeleteWordBefore, &settings);
+        assert_eq!(state.search.input.as_str(), "");
+    }
+
+    #[test]
+    fn test_backspace_mid_input_does_not_prefill() {
+        use crate::command::client::search::keybindings::Action;
+        let (mut state, settings) = state_with_selected("git", "git status");
+        state.search.input.end();
+
+        state.execute_action(&Action::DeleteCharBefore, &settings);
+        assert_eq!(state.search.input.as_str(), "gi");
     }
 }
